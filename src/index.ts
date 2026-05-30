@@ -282,22 +282,22 @@ app.post('/api/proxy/:service', validateRequest, async (req, res) => {
   }
 });
 
-// ----- TOKEN ROTATION MECHANISM -----
-// Periodic cleanup of expired tokens (every 15 minutes)
-setInterval(() => {
-  const now = Date.now();
+export { app };
 
-  for (const [sessionId, info] of activeTokens.entries()) {
-    // Remove tokens older than the expiration time
-    if (now - info.created > config.SESSION_TOKEN_EXPIRY * 1000) {
-      activeTokens.delete(sessionId);
-      sessionLimiters.delete(sessionId);
+if (import.meta.main) {
+  // Periodic cleanup of expired tokens (every 15 minutes)
+  setInterval(() => {
+    const now = Date.now();
+    for (const [sessionId, info] of activeTokens.entries()) {
+      if (now - info.created > config.SESSION_TOKEN_EXPIRY * 1000) {
+        activeTokens.delete(sessionId);
+        sessionLimiters.delete(sessionId);
+      }
     }
-  }
-}, 15 * 60 * 1000);
+  }, 15 * 60 * 1000);
 
-// ----- START SERVER -----
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
