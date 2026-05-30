@@ -1,12 +1,18 @@
-import express from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
+
+declare global {
+  namespace Express {
+    interface Request {
+      sessionId?: string;
+    }
+  }
+}
 import cors from 'cors';
 import helmet from 'helmet';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import jwt from 'jsonwebtoken';
-import cryptoJS from 'crypto-js';
-import { v4 as uuidv4 } from 'uuid';
+import { createHmac } from 'crypto';
 import cookieParser from 'cookie-parser';
-import 'dotenv/config';
 import { getDirections, getSearch, getWeather } from './api';
 
 const app = express();
@@ -91,10 +97,10 @@ app.post('/api/auth/session', async (req, res) => {
     }
 
     // Generate random session ID
-    const sessionId = uuidv4();
+    const sessionId = crypto.randomUUID();
 
     // Create a JWT with the session ID and short expiration time
-    const token = jwt.sign({ sessionId }, config.JWT_SECRET, {
+    const token = jwt.sign({ sessionId }, config.JWT_SECRET!, {
       expiresIn: config.SESSION_TOKEN_EXPIRY,
     });
 
@@ -136,10 +142,10 @@ app.post('/api/auth/session', async (req, res) => {
 
 // ----- REQUEST VALIDATION AND SIGNING -----
 // Middleware to validate session token and request signature
-const validateRequest = async (req, res, next) => {
+const validateRequest = async (req: Request, res: Response, next: NextFunction) => {
   try {
     // Rate limiting (global and IP-based)
-    await globalRateLimiter.consume(req.ip);
+    await globalRateLimiter.consume(req.ip ?? '');
 
     // Check if the IP is blocked
     if (config.BLOCKED_IPS.has(req.ip)) {
@@ -157,9 +163,9 @@ const validateRequest = async (req, res, next) => {
     }
 
     // 2. Validate JWT
-    let decoded;
+    let decoded: jwt.JwtPayload & { sessionId: string };
     try {
-      decoded = jwt.verify(token, config.JWT_SECRET);
+      decoded = jwt.verify(token, config.JWT_SECRET!) as jwt.JwtPayload & { sessionId: string };
     } catch (err) {
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
@@ -183,19 +189,18 @@ const validateRequest = async (req, res, next) => {
     }
 
     // 6. Signature validation (optional but recommended)
-    const signature = req.headers['x-request-signature'];
+    const rawSignature = req.headers['x-request-signature'];
+    const signature = Array.isArray(rawSignature) ? rawSignature[0] : rawSignature;
     if (signature) {
       // Create the expected signature from request data
-      const timestamp = req.headers['x-timestamp'] || '';
+      const rawTimestamp = req.headers['x-timestamp'];
+      const timestamp = Array.isArray(rawTimestamp) ? rawTimestamp[0] : (rawTimestamp ?? '');
       const path = req.originalUrl;
       const body = JSON.stringify(req.body);
 
-      const expectedSignature = cryptoJS
-        .HmacSHA256(
-          `${timestamp}${path}${body}${decoded.sessionId}`,
-          config.API_SECRET
-        )
-        .toString();
+      const expectedSignature = createHmac('sha256', config.API_SECRET!)
+        .update(`${timestamp}${path}${body}${decoded.sessionId}`)
+        .digest('hex');
 
       // Compare with the provided signature
       if (signature !== expectedSignature) {
@@ -235,7 +240,7 @@ config.HONEYPOT_ENDPOINTS.forEach((endpoint) => {
 // Protected endpoint acting as a proxy to paid external APIs
 app.post('/api/proxy/:service', validateRequest, async (req, res) => {
   try {
-    const { service } = req.params;
+    const { service } = req.params as Record<string, string>;
     const allowedServices = ['weather', 'direction', 'search'];
 
     // Validate requested service

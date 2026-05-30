@@ -56,6 +56,8 @@ export interface DirectionResponse {
   distance_text: string;
   geometry: string;
   timedWaypoints: TimedWaypoint[];
+  depart_at: string;
+  alternatives?: any[];
 }
 
 export interface DirectionStep {

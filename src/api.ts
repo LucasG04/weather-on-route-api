@@ -21,13 +21,14 @@ const config = {
   WEATHER_API_URL: 'http://api.weatherapi.com/v1',
 };
 
-const baseClient = mbxClient({ accessToken: config.MAPBOX_API_KEY });
+const baseClient = mbxClient({ accessToken: config.MAPBOX_API_KEY! });
 const geocodingClient = mbxGeocoding(baseClient);
 const directionsClient = mbxDirections(baseClient);
 
-const urlWithParams = (url, params) => {
+const urlWithParams = (url: string, params: Record<string, string | number | undefined>) => {
   let query = Object.keys(params)
-    .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
+    .filter((k) => params[k] !== undefined)
+    .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]!))
     .join('&');
 
   return `${url}?${query}`;
@@ -54,7 +55,7 @@ export const getWeather = async (
 
     // Access the hourly forecast
     const forecastHour: WeatherApiForecastHour =
-      data.forecast.forecastday[0].hour.find((h) =>
+      data.forecast.forecastday[0].hour.find((h: WeatherApiForecastHour) =>
         h.time.includes(`${hour}:00`)
       );
 
@@ -93,11 +94,11 @@ export const getDirections = async (
   req: DirectionRequest
 ): Promise<DirectionResponse | undefined> => {
   const coords = req.coords.map((coord) => ({
-    coordinates: coord,
+    coordinates: coord as [number, number],
     radius: 'unlimited',
     approach: 'unrestricted',
   }));
-  const config = {
+  const requestConfig: Record<string, any> = {
     profile: req.mode,
     waypoints: coords,
     alternatives: true,
@@ -108,11 +109,11 @@ export const getDirections = async (
   };
 
   if (req.mode === 'driving') {
-    config['departAt'] = req.departAt;
+    requestConfig['departAt'] = req.departAt;
   }
 
   try {
-    const response = await directionsClient.getDirections(config).send();
+    const response = await directionsClient.getDirections(requestConfig as any).send();
     const routes = response?.body?.routes;
     if (!routes || routes.length === 0) {
       console.error('No route found in the response.');
@@ -121,10 +122,10 @@ export const getDirections = async (
     const route = response?.body?.routes?.[0];
 
     // extract all steps of all legs in first route
-    const steps =
-      routes[0].legs?.reduce((acc, leg) => {
-        return acc.concat(leg.steps || []);
-      }, [] as DirectionStep[]) || [];
+    const steps: DirectionStep[] =
+      routes[0].legs?.reduce((acc: DirectionStep[], leg: any) => {
+        return acc.concat((leg.steps as unknown as DirectionStep[]) || []);
+      }, []) || [];
 
     const timedWaypoints = await extractWeatherWaypoints(
       new Date(req.departAt),
@@ -132,18 +133,19 @@ export const getDirections = async (
     );
     route.legs = [];
 
-    let alternatives = routes.slice(1); // Remove the first route, which is the main one
-    alternatives = alternatives.map((alt) => {
-      const steps =
-        alt.legs?.reduce((acc, leg) => {
-          return acc.concat(leg.steps || []);
-        }, [] as DirectionStep[]) || [];
-      alt['steps'] = steps.map((step) => ({
-        geometry: step.geometry,
-        distance: step.distance,
-        duration: step.duration,
-      }));
-      return alt;
+    const alternatives = routes.slice(1).map((alt) => {
+      const altSteps: DirectionStep[] =
+        alt.legs?.reduce((acc: DirectionStep[], leg: any) => {
+          return acc.concat((leg.steps as unknown as DirectionStep[]) || []);
+        }, []) || [];
+      return {
+        ...alt,
+        steps: altSteps.map((step) => ({
+          geometry: step.geometry,
+          distance: step.distance,
+          duration: step.duration,
+        })),
+      };
     });
 
     return {

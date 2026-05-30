@@ -39,3 +39,6 @@ coverage/
 # IDE specific files
 .idea/
 *.iml
+
+# Local Claude notes
+.claude.local.md

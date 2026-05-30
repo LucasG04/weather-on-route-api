@@ -12,7 +12,6 @@ src/
 out/
 coverage/
 .github/
-nodemon.json
 .editorconfig
 
 test/

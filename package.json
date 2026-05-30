@@ -4,31 +4,29 @@
   "description": "",
   "license": "ISC",
   "author": "LucasG04",
-  "type": "commonjs",
-  "main": "index.js",
   "scripts": {
-    "start": "node build/index.js",
-    "dev": "npx nodemon",
-    "build": "rimraf ./build && tsc"
+    "start": "bun run src/index.ts",
+    "dev": "bun --watch run src/index.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mapbox/mapbox-sdk": "^0.16.1",
+    "@mapbox/mapbox-sdk": "^0.16.2",
     "@mapbox/polyline": "^1.2.1",
     "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
-    "crypto-js": "^4.2.0",
-    "dotenv": "^16.5.0",
-    "express": "^5.1.0",
-    "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "rate-limiter-flexible": "^7.1.1",
-    "uuid": "^11.1.0"
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "rate-limiter-flexible": "^11.1.0"
   },
   "devDependencies": {
-    "@types/node": "^22.15.21",
-    "nodemon": "^3.1.10",
-    "rimraf": "^6.0.1",
-    "ts-node": "^10.9.2",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/mapbox__mapbox-sdk": "^0.16.5",
+    "@types/mapbox__polyline": "^1.0.5",
+    "@types/node": "^24.12.4",
     "typescript": "^5.8.3"
   }
 }
