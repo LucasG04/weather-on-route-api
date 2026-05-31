@@ -8,7 +8,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-src/
 out/
 coverage/
 .github/
