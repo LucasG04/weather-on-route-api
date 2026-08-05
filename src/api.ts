@@ -53,9 +53,16 @@ export const getWeather = async (
     const response = await fetch(url);
     const data = (await response.json()) as any;
 
+    if (!response.ok || data?.error) {
+      console.warn(
+        `WeatherAPI error (status ${response.status}): ${data?.error?.message ?? 'unknown error'}`
+      );
+      return undefined;
+    }
+
     // Access the hourly forecast
-    const forecastHour: WeatherApiForecastHour =
-      data.forecast.forecastday[0].hour.find((h: WeatherApiForecastHour) =>
+    const forecastHour: WeatherApiForecastHour | undefined =
+      data.forecast?.forecastday?.[0]?.hour?.find((h: WeatherApiForecastHour) =>
         h.time.includes(`${hour}:00`)
       );
 
