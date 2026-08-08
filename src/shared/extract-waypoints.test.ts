@@ -77,6 +77,36 @@ describe('extractWaypoints', () => {
   });
 });
 
+describe('extractWaypoints with estimatedSpeedKmh', () => {
+  test('overrides step.duration with distance / speed', () => {
+    // 15km at 30km/h = 1800s, regardless of the (wrong) duration field.
+    const step: DirectionStep = {
+      geometry: encode([[0, 0], [0, 1]], 6),
+      distance: 15000,
+      duration: 100,
+    };
+    const result = extractWaypoints([step], 30);
+
+    expect(result).toHaveLength(2);
+    expect(result[0].timeOffsetSec).toBe(900);
+    expect(result[1].timeOffsetSec).toBe(1800);
+  });
+
+  test('step with zero distance is skipped even with a real duration', () => {
+    const step: DirectionStep = {
+      geometry: encode([[0, 0], [0, 1]], 6),
+      distance: 0,
+      duration: 1800,
+    };
+    expect(extractWaypoints([step], 30)).toEqual([]);
+  });
+
+  test('omitted speed falls back to step.duration', () => {
+    const step = makeStep([[0, 0], [0, 1]], 1800);
+    expect(extractWaypoints([step])).toEqual(extractWaypoints([step], undefined));
+  });
+});
+
 describe('extractWeatherWaypoints', () => {
   test('attaches weather data to each waypoint', async () => {
     const step = makeStep([[0, 0], [0, 1]], 1800);

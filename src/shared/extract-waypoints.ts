@@ -9,13 +9,15 @@ const INTERVAL_SECONDS = 15 * 60; // 15 minutes in seconds
  * Needs the steps for calculating the time offsets.
  * @param departAt - The departure time as a Date object.
  * @param steps - An array of DirectionStep objects containing route information.
+ * @param estimatedSpeedKmh - Optional speed (km/h) to pace waypoints by instead of Mapbox's step durations.
  * @returns A promise that resolves to an array of TimedWaypoint objects with weather data.
  */
 export const extractWeatherWaypoints = async (
   departAt: Date,
-  steps: DirectionStep[]
+  steps: DirectionStep[],
+  estimatedSpeedKmh?: number
 ): Promise<TimedWaypoint[]> => {
-  const waypoints = extractWaypoints(steps);
+  const waypoints = extractWaypoints(steps, estimatedSpeedKmh);
   for (const waypoint of waypoints) {
     const weatherForWaypoint = await getWeather(
       waypoint.lat.toString(),
@@ -33,16 +35,24 @@ export const extractWeatherWaypoints = async (
   return waypoints;
 };
 
-export const extractWaypoints = (steps: DirectionStep[]): TimedWaypoint[] => {
+export const extractWaypoints = (
+  steps: DirectionStep[],
+  estimatedSpeedKmh?: number
+): TimedWaypoint[] => {
   let currentTime = 0;
   let nextWaypointTime = INTERVAL_SECONDS;
   const waypoints: TimedWaypoint[] = [];
 
   for (const step of steps) {
     const coords = decodePolyline(step.geometry, 6); // [ [lat, lon], ... ]
-    if (coords.length < 2 || step.duration === 0) continue;
+    if (coords.length < 2) continue;
 
-    const segmentDuration = step.duration / (coords.length - 1); // seconds per segment
+    const stepDuration = estimatedSpeedKmh
+      ? (step.distance / 1000 / estimatedSpeedKmh) * 3600 // distance (m) at given speed
+      : step.duration;
+    if (stepDuration === 0) continue;
+
+    const segmentDuration = stepDuration / (coords.length - 1); // seconds per segment
 
     for (let i = 0; i < coords.length - 1; i++) {
       const [lat1, lon1] = coords[i];

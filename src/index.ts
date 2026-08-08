@@ -262,6 +262,7 @@ app.post('/api/proxy/:service', validateRequest, async (req, res) => {
           mode: req.body.mode,
           coords: req.body.coords,
           departAt: req.body.departAt,
+          estimatedSpeedKmh: req.body.estimatedSpeedKmh,
         });
         break;
       case 'search':

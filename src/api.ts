@@ -1,6 +1,6 @@
 import mbxClient from '@mapbox/mapbox-sdk';
 import mbxGeocoding from '@mapbox/mapbox-sdk/services/geocoding';
-import mbxDirections from '@mapbox/mapbox-sdk/services/directions';
+import mbxDirections, { DirectionsRequest, DirectionsWaypoint } from '@mapbox/mapbox-sdk/services/directions';
 
 import {
   DirectionRequest,
@@ -100,12 +100,12 @@ export const getWeatherForRoute = async (
 export const getDirections = async (
   req: DirectionRequest
 ): Promise<DirectionResponse | undefined> => {
-  const coords = req.coords.map((coord) => ({
+  const coords: DirectionsWaypoint[] = req.coords.map((coord) => ({
     coordinates: coord as [number, number],
     radius: 'unlimited',
     approach: 'unrestricted',
   }));
-  const requestConfig: Record<string, any> = {
+  const requestConfig: DirectionsRequest<"polyline6"> = {
     profile: req.mode,
     waypoints: coords,
     alternatives: true,
@@ -115,12 +115,12 @@ export const getDirections = async (
     voiceInstructions: false,
   };
 
-  if (req.mode === 'driving') {
-    requestConfig['departAt'] = req.departAt;
+  if (requestConfig.profile === 'driving') {
+    requestConfig.departAt = req.departAt;
   }
 
   try {
-    const response = await directionsClient.getDirections(requestConfig as any).send();
+    const response = await directionsClient.getDirections(requestConfig).send();
     const routes = response?.body?.routes;
     if (!routes || routes.length === 0) {
       console.error('No route found in the response.');
@@ -136,7 +136,8 @@ export const getDirections = async (
 
     const timedWaypoints = await extractWeatherWaypoints(
       new Date(req.departAt),
-      steps
+      steps,
+      req.estimatedSpeedKmh
     );
     route.legs = [];
 

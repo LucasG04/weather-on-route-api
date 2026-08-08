@@ -45,6 +45,9 @@ export interface DirectionRequest {
 
   /** local time in "2023-10-01T13:41" */
   departAt: string;
+
+  /** overrides Mapbox's step durations with distance / this speed, for all modes */
+  estimatedSpeedKmh?: number;
 }
 
 export interface DirectionResponse {
