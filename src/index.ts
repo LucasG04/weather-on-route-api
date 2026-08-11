@@ -13,7 +13,7 @@ import { RateLimiterMemory } from 'rate-limiter-flexible';
 import jwt from 'jsonwebtoken';
 import { createHmac } from 'crypto';
 import cookieParser from 'cookie-parser';
-import { getDirections, getSearch, getWeather } from './api';
+import { getDirections, getGeo, getSearch, getWeather } from './api';
 
 const app = express();
 
@@ -241,7 +241,7 @@ config.HONEYPOT_ENDPOINTS.forEach((endpoint) => {
 app.post('/api/proxy/:service', validateRequest, async (req, res) => {
   try {
     const { service } = req.params as Record<string, string>;
-    const allowedServices = ['weather', 'direction', 'search'];
+    const allowedServices = ['weather', 'direction', 'search', 'geo'];
 
     // Validate requested service
     if (!allowedServices.includes(service)) {
@@ -268,6 +268,10 @@ app.post('/api/proxy/:service', validateRequest, async (req, res) => {
       case 'search':
         data = await getSearch(req.body.query, req.body.language);
         break;
+      case 'geo': {
+        const geo = await getGeo(req.ip ?? '');
+        return res.json(geo ?? {});
+      }
       default:
         return res.status(400).json({ error: 'Service not supported' });
     }

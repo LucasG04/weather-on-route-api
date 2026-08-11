@@ -32,6 +32,7 @@ mock.module('./api', () => ({
   getSearch: mock(() =>
     Promise.resolve([{ place_name: 'Berlin, Germany', center: [13.4, 52.5] }])
   ),
+  getGeo: mock(() => Promise.resolve({ lat: 52.5, lon: 13.4 })),
 }));
 
 const supertest = (await import('supertest')).default;
@@ -125,5 +126,15 @@ describe('POST /api/proxy/:service', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('duration');
+  });
+
+  test('proxies geo service with valid token', async () => {
+    const res = await request
+      .post('/api/proxy/geo')
+      .set({ Authorization: `Bearer ${token}` })
+      .send({});
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ lat: 52.5, lon: 13.4 });
   });
 });

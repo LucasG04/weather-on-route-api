@@ -29,11 +29,12 @@ This is a **secure Express.js proxy API** (TypeScript) that fetches weather fore
    - `weather` → WeatherAPI.com (hourly forecasts by coordinates)
    - `direction` → Mapbox Directions API (driving routes with alternatives)
    - `search` → Mapbox Geocoding (place search)
+   - `geo` → self-hosted ipinfo.tw (best-effort IP → country center lookup; always 200, `{}` on any failure)
 
 ### Key Files
 
 - `src/index.ts` — Express app setup: all middleware, auth endpoint, and the proxy endpoint with JWT/HMAC validation
-- `src/api.ts` — Thin wrappers around the three external service calls (weather, directions, geocoding)
+- `src/api.ts` — Thin wrappers around the external service calls (weather, directions, geocoding, geo)
 - `src/shared/extract-waypoints.ts` — Core business logic: decodes Mapbox polyline geometry, samples waypoints every 15 minutes of travel time, and attaches weather forecasts to each waypoint
 - `src/shared/types.ts` — Shared TypeScript interfaces
 - `src/shared/formatters.ts` — Response formatting utilities
@@ -57,6 +58,7 @@ JWT_SECRET        # Secret for signing session JWTs
 API_SECRET        # Shared secret for HMAC request signing
 MAPBOX_API_KEY    # Mapbox API key (directions + geocoding)
 WEATHER_API_KEY   # WeatherAPI.com key
+IPINFO_TW_URL     # Base URL of self-hosted ipinfo.tw instance; unset skips the geo lookup
 ```
 
 ### Docker & CI

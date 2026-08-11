@@ -75,3 +75,8 @@ export interface TimedWaypoint {
   lat: number;
   weather?: WeatherData;
 }
+
+export interface GeoLocation {
+  lat: number;
+  lon: number;
+}

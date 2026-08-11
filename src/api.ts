@@ -1,11 +1,13 @@
 import mbxClient from '@mapbox/mapbox-sdk';
 import mbxGeocoding from '@mapbox/mapbox-sdk/services/geocoding';
 import mbxDirections, { DirectionsRequest, DirectionsWaypoint } from '@mapbox/mapbox-sdk/services/directions';
+import { Country } from 'country-state-city';
 
 import {
   DirectionRequest,
   DirectionResponse,
   DirectionStep,
+  GeoLocation,
   TimedWaypoint,
   WeatherApiResponse as WeatherApiForecastHour,
   WeatherData,
@@ -19,6 +21,8 @@ const config = {
 
   WEATHER_API_KEY: process.env.WEATHER_API_KEY,
   WEATHER_API_URL: 'http://api.weatherapi.com/v1',
+
+  IPINFO_TW_URL: process.env.IPINFO_TW_URL,
 };
 
 const baseClient = mbxClient({ accessToken: config.MAPBOX_API_KEY! });
@@ -166,6 +170,31 @@ export const getDirections = async (
     };
   } catch (error) {
     console.error('Error fetching directions data:', error);
+    return undefined;
+  }
+};
+
+export const getGeo = async (clientIp: string): Promise<GeoLocation | undefined> => {
+  if (!config.IPINFO_TW_URL) return undefined;
+
+  try {
+    const response = await fetch(`${config.IPINFO_TW_URL}/json`, {
+      headers: { 'X-Real-IP': clientIp },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!response.ok) return undefined;
+
+    const data = (await response.json()) as { country_code?: string };
+    const country = data.country_code ? Country.getCountryByCode(data.country_code) : undefined;
+    if (!country) return undefined;
+
+    const lat = parseFloat(country.latitude);
+    const lon = parseFloat(country.longitude);
+    if (isNaN(lat) || isNaN(lon)) return undefined;
+
+    return { lat, lon };
+  } catch (error) {
+    console.error('Error fetching geo data:', error);
     return undefined;
   }
 };
