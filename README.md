@@ -1,3 +1,5 @@
+# 🗂️ Moved to https://github.com/LucasG04/weather-on-route
+
 # Weather on Route API
 
 A secure Express.js API that provides weather forecasts along driving routes. This API combines Mapbox directions with weather data to help users plan their journeys based on weather conditions they'll encounter along the way.
